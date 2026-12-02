@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#193047"
+    android:padding="20dp">
+
+    <ImageView
+        android:id="@+id/headerLogo"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:background="@drawable/logo_rounded_bg"
+        android:clipToOutline="true"
+        android:contentDescription="Costly logo"
+        android:padding="4dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/costly_logo" />
+
+    <TextView
+        android:id="@+id/headerTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:text="Costly"
+        android:textColor="#F0F5FA"
+        android:textSize="44sp"
+        android:textStyle="bold" />
+</RelativeLayout>

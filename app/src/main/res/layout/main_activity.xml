@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F0F5FA"
+    android:orientation="vertical">
+
+    <include layout="@layout/header" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <Button
+            android:id="@+id/addButton"
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:background="@drawable/button_rounded_add"
+            android:text="Add"
+            android:textColor="#193047"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/searchButton"
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/button_rounded_search"
+            android:text="Search"
+            android:textColor="#F0F5FA"
+            android:textSize="26sp" />
+
+        <Button
+            android:id="@+id/listsButton"
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/button_rounded_search"
+            android:text="Lists"
+            android:textColor="#F0F5FA"
+            android:textSize="26sp" />
+    </LinearLayout>
+
+</LinearLayout>
