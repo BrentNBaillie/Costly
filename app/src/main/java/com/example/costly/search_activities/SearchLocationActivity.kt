@@ -1,20 +1,19 @@
 package com.example.costly.search_activities
 
 import android.app.AlertDialog
-import android.graphics.drawable.GradientDrawable
+import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.util.TypedValue
-import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.example.costly.ActionListRow
 import com.example.costly.CostlyContext
 import com.example.costly.R
+import com.example.costly.add_activities.AddLocationActivity
 import kotlin.math.max
 import kotlin.math.min
 
@@ -32,6 +31,10 @@ class SearchLocationActivity : AppCompatActivity() {
         searchInput = findViewById(R.id.searchLocationInput)
         resultsContainer = findViewById(R.id.searchLocationResultsContainer)
 
+        findViewById<Button>(R.id.addLocationFromSearchButton).setOnClickListener {
+            startActivity(Intent(this, AddLocationActivity::class.java))
+        }
+
         renderResults("")
 
         searchInput.addTextChangedListener(object : TextWatcher {
@@ -41,6 +44,11 @@ class SearchLocationActivity : AppCompatActivity() {
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderResults(searchInput.text.toString())
     }
 
     private fun renderResults(query: String) {
@@ -57,82 +65,15 @@ class SearchLocationActivity : AppCompatActivity() {
 
         val rows = matches.sortedBy { it.first }.map { it.second }
 
-        val buttonWidth = (92 * resources.displayMetrics.density).toInt()
-        val buttonHeight = (44 * resources.displayMetrics.density).toInt()
-        val gap = (10 * resources.displayMetrics.density).toInt()
-        val radius = 6 * resources.displayMetrics.density
-
         for (entry in rows) {
-            val rowContainer = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(0xFFFFFFFF.toInt())
-                setPadding(32, 24, 24, 24)
-                val params = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                params.bottomMargin = 20
-                layoutParams = params
-            }
-
-            val label = TextView(this).apply {
-                text = entry.second
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                setTextColor(0xFF193047.toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f
-                ).apply {
-                    marginEnd = 16
-                }
-            }
-
-            val editDrawable = GradientDrawable().apply {
-                setColor(0xFFD9D9D9.toInt())
-                cornerRadius = radius
-            }
-
-            val deleteDrawable = GradientDrawable().apply {
-                setColor(0xFFD32F2F.toInt())
-                cornerRadius = radius
-            }
-
-            val editButton = Button(this).apply {
-                text = "Edit"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTextColor(0xFF193047.toInt())
-                background = editDrawable
-                minimumWidth = 0
-                minWidth = 0
-                minimumHeight = 0
-                minHeight = 0
-                setPadding(0, 0, 0, 0)
-                layoutParams = LinearLayout.LayoutParams(buttonWidth, buttonHeight).apply {
-                    marginEnd = gap
-                }
-                setOnClickListener { showEditDialog(entry.first, entry.second) }
-            }
-
-            val deleteButton = Button(this).apply {
-                text = "Delete"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTextColor(0xFFFFFFFF.toInt())
-                background = deleteDrawable
-                minimumWidth = 0
-                minWidth = 0
-                minimumHeight = 0
-                minHeight = 0
-                setPadding(0, 0, 0, 0)
-                layoutParams = LinearLayout.LayoutParams(buttonWidth, buttonHeight)
-                setOnClickListener { showDeleteDialog(entry.first, entry.second) }
-            }
-
-            rowContainer.addView(label)
-            rowContainer.addView(editButton)
-            rowContainer.addView(deleteButton)
-            resultsContainer.addView(rowContainer)
+            val row = ActionListRow.create(
+                this,
+                labelText = entry.second,
+                menuTitle = entry.second,
+                onEdit = { showEditDialog(entry.first, entry.second) },
+                onDelete = { showDeleteDialog(entry.first, entry.second) }
+            )
+            resultsContainer.addView(row)
         }
     }
 

@@ -11,7 +11,9 @@
         android:id="@+id/searchItemNameInput"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:layout_margin="20dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="20dp"
         android:background="#FFFFFF"
         android:hint="Search item names"
         android:inputType="text"
@@ -19,6 +21,20 @@
         android:paddingEnd="16dp"
         android:textColor="#193047"
         android:textSize="18sp" />
+
+    <Button
+        android:id="@+id/addItemNameFromSearchButton"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/button_rounded_add"
+        android:text="Add"
+        android:textColor="#193047"
+        android:textSize="20sp"
+        android:textStyle="bold" />
 
     <ScrollView
         android:layout_width="match_parent"

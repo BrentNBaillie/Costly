@@ -1,24 +1,21 @@
 package com.example.costly.search_activities
 
 import android.app.AlertDialog
-import android.graphics.drawable.GradientDrawable
+import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
-import android.text.InputType
 import android.text.TextWatcher
-import android.util.TypedValue
-import android.view.Gravity
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.Spinner
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.example.costly.ActionListRow
 import com.example.costly.CostlyContext
+import com.example.costly.EditItemDialog
 import com.example.costly.ItemRecord
 import com.example.costly.R
+import com.example.costly.add_activities.AddItemActivity
 import kotlin.math.max
 import kotlin.math.min
 
@@ -36,6 +33,10 @@ class SearchItemActivity : AppCompatActivity() {
         searchInput = findViewById(R.id.searchItemInput)
         resultsContainer = findViewById(R.id.searchItemResultsContainer)
 
+        findViewById<Button>(R.id.addItemFromSearchButton).setOnClickListener {
+            startActivity(Intent(this, AddItemActivity::class.java))
+        }
+
         renderResults("")
 
         searchInput.addTextChangedListener(object : TextWatcher {
@@ -47,14 +48,20 @@ class SearchItemActivity : AppCompatActivity() {
         })
     }
 
+    override fun onResume() {
+        super.onResume()
+        renderResults(searchInput.text.toString())
+    }
+
     private fun renderResults(query: String) {
         resultsContainer.removeAllViews()
         val trimmed = query.trim().lowercase()
 
         val matches = mutableListOf<Pair<Int, ItemRecord>>()
         for (item in db.getAllItems()) {
-            val summary = "${item.itemName} - $${"%.2f".format(item.price)} (${item.quantity} ${item.unit}) @ ${item.storeName}, ${item.locationName}"
-            val fields = listOf(item.itemName, item.storeName, item.locationName, item.unit, summary)
+            val unitPrice = if (item.quantity == 0.0) 0.0 else item.price / item.quantity
+            val labelText = "${item.itemName}, $${"%.2f".format(unitPrice)}/${item.unit}, ${item.storeName}, ${item.locationName}"
+            val fields = listOf(item.itemName, item.storeName, item.locationName, item.unit, item.details, labelText)
             val score = bestFuzzyScore(trimmed, fields)
             if (score != null) {
                 matches.add(score to item)
@@ -63,172 +70,22 @@ class SearchItemActivity : AppCompatActivity() {
 
         val rows = matches.sortedBy { it.first }.map { it.second }
 
-        val buttonWidth = (92 * resources.displayMetrics.density).toInt()
-        val buttonHeight = (44 * resources.displayMetrics.density).toInt()
-        val gap = (10 * resources.displayMetrics.density).toInt()
-        val radius = 6 * resources.displayMetrics.density
-
         for (item in rows) {
-            val rowContainer = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(0xFFFFFFFF.toInt())
-                setPadding(32, 24, 24, 24)
-                val params = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                params.bottomMargin = 20
-                layoutParams = params
-            }
-
-            val summary = "${item.itemName} - $${"%.2f".format(item.price)} (${item.quantity} ${item.unit}) @ ${item.storeName}, ${item.locationName}"
-            val label = TextView(this).apply {
-                text = summary
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                setTextColor(0xFF193047.toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f
-                ).apply {
-                    marginEnd = 16
-                }
-            }
-
-            val editDrawable = GradientDrawable().apply {
-                setColor(0xFFD9D9D9.toInt())
-                cornerRadius = radius
-            }
-
-            val deleteDrawable = GradientDrawable().apply {
-                setColor(0xFFD32F2F.toInt())
-                cornerRadius = radius
-            }
-
-            val editButton = Button(this).apply {
-                text = "Edit"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTextColor(0xFF193047.toInt())
-                background = editDrawable
-                minimumWidth = 0
-                minWidth = 0
-                minimumHeight = 0
-                minHeight = 0
-                setPadding(0, 0, 0, 0)
-                layoutParams = LinearLayout.LayoutParams(buttonWidth, buttonHeight).apply {
-                    marginEnd = gap
-                }
-                setOnClickListener { showEditDialog(item) }
-            }
-
-            val deleteButton = Button(this).apply {
-                text = "Delete"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTextColor(0xFFFFFFFF.toInt())
-                background = deleteDrawable
-                minimumWidth = 0
-                minWidth = 0
-                minimumHeight = 0
-                minHeight = 0
-                setPadding(0, 0, 0, 0)
-                layoutParams = LinearLayout.LayoutParams(buttonWidth, buttonHeight)
-                setOnClickListener { showDeleteDialog(item) }
-            }
-
-            rowContainer.addView(label)
-            rowContainer.addView(editButton)
-            rowContainer.addView(deleteButton)
-            resultsContainer.addView(rowContainer)
+            val unitPrice = if (item.quantity == 0.0) 0.0 else item.price / item.quantity
+            val labelText = "${item.itemName}, $${"%.2f".format(unitPrice)}/${item.unit}, ${item.storeName}, ${item.locationName}"
+            val row = ActionListRow.create(
+                this,
+                labelText = labelText,
+                menuTitle = item.itemName,
+                onEdit = {
+                    EditItemDialog.show(this, db, item) {
+                        renderResults(searchInput.text.toString())
+                    }
+                },
+                onDelete = { showDeleteDialog(item) }
+            )
+            resultsContainer.addView(row)
         }
-    }
-
-    private fun showEditDialog(item: ItemRecord) {
-        val itemNames = db.getAllItemNames()
-        val stores = db.getAllStoreNames()
-        val locations = db.getAllLocations()
-        val units = listOf("ea", "g", "kg", "oz", "lb", "mL", "L", "gal")
-
-        if (itemNames.isEmpty() || stores.isEmpty() || locations.isEmpty()) {
-            Toast.makeText(this, "Item names, stores, and locations are required", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val form = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-
-        val nameSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@SearchItemActivity, android.R.layout.simple_spinner_dropdown_item, itemNames.map { it.second })
-            val idx = itemNames.indexOfFirst { it.first == item.itemNameId }
-            if (idx >= 0) setSelection(idx)
-        }
-
-        val priceInput = EditText(this).apply {
-            setText(item.price.toString())
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            hint = "Price"
-        }
-
-        val quantityInput = EditText(this).apply {
-            setText(item.quantity.toString())
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            hint = "Quantity"
-        }
-
-        val unitSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@SearchItemActivity, android.R.layout.simple_spinner_dropdown_item, units)
-            val idx = units.indexOf(item.unit)
-            if (idx >= 0) setSelection(idx)
-        }
-
-        val storeSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@SearchItemActivity, android.R.layout.simple_spinner_dropdown_item, stores.map { it.second })
-            val idx = stores.indexOfFirst { it.first == item.storeNameId }
-            if (idx >= 0) setSelection(idx)
-        }
-
-        val locationSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@SearchItemActivity, android.R.layout.simple_spinner_dropdown_item, locations.map { it.second })
-            val idx = locations.indexOfFirst { it.first == item.locationId }
-            if (idx >= 0) setSelection(idx)
-        }
-
-        form.addView(nameSpinner)
-        form.addView(priceInput)
-        form.addView(quantityInput)
-        form.addView(unitSpinner)
-        form.addView(storeSpinner)
-        form.addView(locationSpinner)
-
-        AlertDialog.Builder(this)
-            .setTitle("Edit Item")
-            .setView(form)
-            .setPositiveButton("Save") { _, _ ->
-                val price = priceInput.text.toString().trim().toDoubleOrNull()
-                if (price == null || price <= 0.0) {
-                    Toast.makeText(this, "Enter a valid price", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                val quantity = quantityInput.text.toString().trim().toDoubleOrNull()
-                if (quantity == null || quantity <= 0.0) {
-                    Toast.makeText(this, "Enter a valid quantity", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                val newItemNameId = itemNames[nameSpinner.selectedItemPosition].first
-                val newUnit = unitSpinner.selectedItem?.toString().orEmpty()
-                val newStoreId = stores[storeSpinner.selectedItemPosition].first
-                val newLocationId = locations[locationSpinner.selectedItemPosition].first
-
-                db.updateItem(item.id, newItemNameId, price, quantity, newUnit, newStoreId, newLocationId)
-                Toast.makeText(this, "Item updated", Toast.LENGTH_SHORT).show()
-                renderResults(searchInput.text.toString())
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
     private fun showDeleteDialog(item: ItemRecord) {
